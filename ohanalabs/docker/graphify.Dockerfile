@@ -8,7 +8,10 @@
 #   Debian slim · Python 3.12 · venv /opt/venv on PATH · user app uid/gid 10001 (owns the existing Engram PVC files)
 #   · WORKDIR /workspace · ENTRYPOINT ["graphify"].
 # Extras = the SAME set the 0.9.18 image shipped, so extraction output stays comparable (ohanalabs/compat/):
-#   mcp (query server) · neo4j · watch · svg · leiden (graspologic communities) · pdf · office · google · postgres.
+#   mcp (query server) · neo4j · watch · svg · leiden (graspologic communities) · pdf · office · google · postgres,
+#   plus terraform (tree-sitter-hcl: the Boutique's .tf files; vionix-engram reib20 design §3.1, P6).
+# /opt/engram/bin/graphify-engram (static Go, ohanalabs/engram) is Rekorda's Substrate manifest entrypoint and
+# /engram/analyzer.yaml its manifest (ohanalabs/engram/engram-analyzer.yaml); the image ENTRYPOINT stays `graphify`.
 # git is added for the workers (the old image had none; memoryworker installed it itself).
 #
 # Build: docker compose -f docker-compose.yaml build graphify     (repo root; see ohanalabs/README.md)
@@ -29,7 +32,15 @@ WORKDIR /src
 COPY pyproject.toml README.md LICENSE LICENSE-MIT NOTICE /src/
 COPY graphify /src/graphify
 RUN pip install --upgrade pip setuptools wheel \
-    && pip install ".[mcp,neo4j,watch,svg,leiden,pdf,office,google,postgres]" uvicorn
+    && pip install ".[mcp,neo4j,watch,svg,leiden,pdf,office,google,postgres,terraform]" uvicorn
+
+# ---- the Rekorda wrapper (ohanalabs/engram): copies the read-only tree to scratch, runs graphify, collects code-graph ----
+FROM golang:1.23-bookworm AS wrapper
+ARG VCS_REF=unknown
+WORKDIR /src
+COPY ohanalabs/engram/ /src/
+RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VCS_REF}" -o /out/graphify-engram ./cmd/graphify-engram \
+    && CGO_ENABLED=0 go test ./...
 
 FROM ${PYTHON_IMAGE} AS runtime
 ARG GRAPHIFY_UPSTREAM_VERSION=unknown
@@ -49,6 +60,8 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends git ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=builder /opt/venv /opt/venv
+COPY --from=wrapper /out/graphify-engram /opt/engram/bin/graphify-engram
+COPY ohanalabs/engram/engram-analyzer.yaml /engram/analyzer.yaml
 ENV PATH="$VIRTUAL_ENV/bin:$PATH"
 RUN addgroup --gid 10001 app \
     && adduser --uid 10001 --gid 10001 --disabled-password --gecos "" app

@@ -1,0 +1,35 @@
+# Engram analyzer manifest (engram-analyzer/v1) for the graphify image: the INDEX run of Rekorda's code intelligence
+# (vionix-engram docs/design/reib20-code-intelligence-and-ripwire.md §3.1, §4.3, entry `graphify-index`). OhanaLabs-only file.
+# The runner starts the entrypoint below (a static Go wrapper), never the image ENTRYPOINT (`graphify`): it copies the
+# read-only tree to scratch (graphify writes graphify-out/ inside the tree), runs `graphify extract --code-only --force`
+# and writes $ENGRAM_OUT/code-graph.json (graphify's graph.json). The fragment on stdout is an empty graph.
+# Base image: Debian slim + uid 10001, owner-approved 2026-12-04 as long as it runs in the Substrate sandbox
+# (conformance in `report` mode).
+contract: engram-analyzer/v1
+name: graphify-index
+type: source
+version: v0.1.0
+description: >
+  Graphify (Graphify-Labs/graphify) code graph of the checkout for code_* queries: local AST only (--code-only, no LLM,
+  no network), every language graphify parses incl. Terraform (tree-sitter-hcl). Node and edge sets are deterministic;
+  community labels are not (gate C1 excludes them).
+deterministic: false
+phase: source
+sub_phase: code
+check: graphify-code-graph
+entrypoint: ["/opt/engram/bin/graphify-engram", "index"]
+env:
+  required: [REPO_NODE_ID]
+  optional: [REPO_SHA, REPO_ROOT, ANALYZER_VERSION, ANALYZER_IMAGE]
+produces:
+  - name: code-graph
+    path: code-graph.json
+    mediaType: application/json
+resources: { cpu: "1", memory: 2Gi }
+timeout: 300s
+egress: []
+executes_build: false
+build:
+  dockerfile: ohanalabs/docker/graphify.Dockerfile
+  context: .
+  platforms: [linux/amd64]
