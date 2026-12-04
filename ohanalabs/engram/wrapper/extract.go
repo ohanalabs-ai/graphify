@@ -16,6 +16,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"sort"
+	"strings"
 )
 
 // Tool runs graphify and returns its combined output and exit code (-1 for a start failure or a signal).
@@ -98,6 +99,19 @@ func Extract(ctx context.Context, e Env, t Tool) (Result, error) {
 		return res, err
 	}
 	return res, os.WriteFile(filepath.Join(e.Out, "code-graph.json"), b, 0o644)
+}
+
+// ToolVersion is the first line of `graphify --version` (capped), "" when it cannot be read: what actually ran.
+func ToolVersion(ctx context.Context, e Env, t Tool) string {
+	out, code, err := t.Run(ctx, "/", e.ToolEnv(), "graphify", "--version")
+	if err != nil || code != 0 {
+		return ""
+	}
+	line := strings.TrimSpace(strings.SplitN(string(out), "\n", 2)[0])
+	if len(line) > 160 {
+		line = line[:160]
+	}
+	return line
 }
 
 // copyTree copies regular files from src to dst, skipping .git/ and graphify-out/ anywhere; symlinks are not followed.

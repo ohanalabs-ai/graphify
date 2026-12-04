@@ -12,7 +12,8 @@
 ####
 x-build-args: &build-args
   GRAPHIFY_UPSTREAM_VERSION: ${GRAPHIFY_UPSTREAM_VERSION:-0.9.106}
-  VCS_REF: ${VCS_REF:-local}
+  # CI (bake) has no VCS_REF but every Actions step has GITHUB_SHA: the wrapper's metadata.revision + the image label come from it.
+  VCS_REF: ${VCS_REF:-${GITHUB_SHA:-local}}
 
 services:
   # The CLI/runtime — vionix-engram worker + memoryworker build FROM it (graphify extract / merge-graphs / export).
