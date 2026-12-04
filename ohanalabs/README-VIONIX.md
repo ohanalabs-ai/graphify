@@ -65,3 +65,17 @@ therefore carries `/opt/engram/bin/graphify-engram` (static Go, built from `ohan
 - The image now installs the `terraform` extra (tree-sitter-hcl) for `.tf` files.
 - Tests: `cd ohanalabs/engram && go test ./...` (also run in the image build); the compose smoke runs the wrapper twice.
 
+### Debugging a wrapper run
+
+- **Who built it:** every fragment's `metadata` names the build: `version` = the wrapper (= `engram-analyzer.yaml` `version`,
+  tested), `revision` = the fork commit (CI: `GITHUB_SHA` through compose `VCS_REF`; the published tag is
+  `vionix-main-<revision[:7]>`), `image` = the repository (or the runner's `ANALYZER_IMAGE`), `analyzer_runtime` = the
+  wrapper's Go version + `graphify --version` as it ran. Before 2026-12-04 the version said `local`.
+- **What it did:** stderr has `graphify-engram start:` (identity, inputs), `graphify-engram index:` (no_input, files, nodes,
+  edges) and `graphify-engram end:` (exit, duration_ms). The Substrate runner keeps only an 8 KiB stderr tail in memory and
+  never logs it, so for a sandbox run read the receipt (`t/<tk>/receipts/<executionId>.json`) and the fragment; reproduce
+  locally (tree at `/repo` read-only, `--network none --read-only --cap-drop ALL`, non-root uid, cwd `/`, `env -i …
+  /opt/engram/bin/graphify-engram index`) to see stderr.
+- **Timings seen (voting app, 2026-12-04):** 9.0 s in Substrate on rekorda-prd (amd64), ~26 s locally under amd64 emulation.
+  Docker Desktop mounts an EMPTY directory for paths it does not share (`/var/folders/...`): the wrapper reports no input.
+

@@ -19,22 +19,35 @@ type Fragment struct {
 
 // Metadata is the fragment's metadata block (additionalProperties: false in the schema: only these keys).
 type Metadata struct {
-	Analyzer     string   `json:"analyzer"`
-	Version      string   `json:"version"`
-	Image        string   `json:"image"`
-	Phase        string   `json:"phase"`
-	SubPhase     string   `json:"sub_phase"`
-	Check        string   `json:"check"`
-	AnalyzedAt   string   `json:"analyzed_at"`
-	DurationMS   int64    `json:"duration_ms"`
-	FilesScanned int      `json:"files_scanned"`
-	Partial      bool     `json:"partial,omitempty"`
-	NoInput      bool     `json:"no_input,omitempty"`
-	Warnings     []string `json:"warnings,omitempty"`
+	Analyzer        string   `json:"analyzer"`
+	Version         string   `json:"version"`
+	Image           string   `json:"image"`
+	Revision        string   `json:"revision,omitempty"`
+	AnalyzerRuntime string   `json:"analyzer_runtime,omitempty"`
+	Phase           string   `json:"phase"`
+	SubPhase        string   `json:"sub_phase"`
+	Check           string   `json:"check"`
+	AnalyzedAt      string   `json:"analyzed_at"`
+	DurationMS      int64    `json:"duration_ms"`
+	FilesScanned    int      `json:"files_scanned"`
+	Partial         bool     `json:"partial,omitempty"`
+	NoInput         bool     `json:"no_input,omitempty"`
+	Warnings        []string `json:"warnings,omitempty"`
 }
 
-// DefaultVersion is the compile-time version; ANALYZER_VERSION (the published tag) wins when set.
-var DefaultVersion = "v0.1.0-dev"
+// Build identity, for debugging a run from its fragment alone (owner 2026-12-04: "let's not forget any of these details").
+var (
+	// DefaultVersion is the wrapper version, equal to engram-analyzer.yaml `version` (a test keeps them equal).
+	// ANALYZER_VERSION wins when the runner sets it.
+	DefaultVersion = "v0.1.0"
+	// Revision is the fork commit the image was built from: -ldflags -X main.revision=$VCS_REF (CI: GITHUB_SHA).
+	// The published tag follows from it: vionix-main-<Revision[:7]>. "unknown" for a local build.
+	Revision = "unknown"
+	// ImageRepo is the image repository baked at build time (-X main.image); ANALYZER_IMAGE wins when set.
+	ImageRepo = ""
+	// Runtime is metadata.analyzer_runtime: the wrapper's Go version and the tool's own --version line (set by main).
+	Runtime = ""
+)
 
 // WriteFragment prints the fragment of an extract run.
 func WriteFragment(w io.Writer, e Env, analyzer, check string, r Result, started, now time.Time) error {
@@ -46,7 +59,12 @@ func WriteFragment(w io.Writer, e Env, analyzer, check string, r Result, started
 	if files == nil {
 		files = []string{}
 	}
-	md := Metadata{Analyzer: analyzer, Version: v, Image: e.Image, Phase: "source", SubPhase: "code", Check: check,
+	img := e.Image
+	if img == "" {
+		img = ImageRepo
+	}
+	md := Metadata{Analyzer: analyzer, Version: v, Image: img, Revision: Revision, AnalyzerRuntime: Runtime,
+		Phase: "source", SubPhase: "code", Check: check,
 		AnalyzedAt: now.UTC().Format(time.RFC3339), DurationMS: now.Sub(started).Milliseconds(), FilesScanned: len(files),
 		Partial: r.Outcome.WrapperExit == 1, NoInput: r.NoInput}
 	if r.Outcome.Warning != "" {
