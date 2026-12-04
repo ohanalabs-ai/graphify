@@ -31,7 +31,7 @@ func (Exec) Run(ctx context.Context, dir string, env []string, name string, args
 	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.Dir, cmd.Env = dir, env
 	var out bytes.Buffer
-	cmd.Stdout, cmd.Stderr = io.MultiWriter(&out, os.Stderr), os.Stderr
+	cmd.Stdout, cmd.Stderr = io.MultiWriter(&out, Stderr), Stderr
 	err := cmd.Run()
 	if err == nil {
 		return out.Bytes(), 0, nil
