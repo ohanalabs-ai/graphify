@@ -18,6 +18,7 @@ on:
       - "graphify/**"
       - "pyproject.toml"
       - "ohanalabs/docker/graphify.Dockerfile"
+      - "ohanalabs/engram/**"
       - "docker-compose.yaml"
       - ".dockerignore"
   push:
@@ -27,6 +28,7 @@ on:
       - "graphify/**"
       - "pyproject.toml"
       - "ohanalabs/docker/graphify.Dockerfile"
+      - "ohanalabs/engram/**"
       - "docker-compose.yaml"
       - ".dockerignore"
   workflow_dispatch:

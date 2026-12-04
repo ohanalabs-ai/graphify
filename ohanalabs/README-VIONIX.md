@@ -49,3 +49,19 @@ Upstream code is untouched; every OhanaLabs file lives **outside the `graphify/`
      `GRAPHIFY_MCP_IMAGE=<new image> DOCKER_CONFIG_PATH=$HOME/.docker go test -tags integration -run TestMCP_DependencyQuery ./internal/devsecops/`
      (the compose there pins `platform: linux/amd64`, so use an amd64 image).
 4. Merge → `vionix-main-<sha7>`; then the consumers pin it (vionix-engram `GRAPHIFY_IMAGE`, k8s-infra `engram-graphify-mcp`).
+
+## The Rekorda wrapper (`ohanalabs/engram`)
+
+Rekorda's Substrate runner starts the manifest entrypoint, not the image ENTRYPOINT, with cwd `/`, a fresh env and a
+READ-ONLY checkout (vionix-engram `docs/design/reib20-code-intelligence-and-ripwire.md` §3.2). The `graphify` image
+therefore carries `/opt/engram/bin/graphify-engram` (static Go, built from `ohanalabs/engram`) and its manifest
+`/engram/analyzer.yaml` (`ohanalabs/engram/engram-analyzer.yaml`, analyzer `graphify-index`).
+
+- `graphify-engram index`: copies the tree to `$ENGRAM_OUT/.scratch/tree` without `.git/` and without any committed
+  `graphify-out/` (graphify writes inside the tree it reads, and a committed graph would be reused), runs
+  `graphify extract <copy> --code-only --force` (no LLM, no network), writes `$ENGRAM_OUT/code-graph.json` (graphify's
+  `graph.json`) and prints an empty-graph fragment. Exit: graphify 0 → 0, anything else → 2; an empty tree is "no input".
+- The node and edge sets are deterministic; community labels are not (gate C1 compares the sets).
+- The image now installs the `terraform` extra (tree-sitter-hcl) for `.tf` files.
+- Tests: `cd ohanalabs/engram && go test ./...` (also run in the image build); the compose smoke runs the wrapper twice.
+
