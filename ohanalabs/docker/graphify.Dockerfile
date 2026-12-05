@@ -65,6 +65,7 @@ RUN apt-get update \
 COPY --from=builder /opt/venv /opt/venv
 COPY --from=wrapper /out/graphify-engram /opt/engram/bin/graphify-engram
 COPY ohanalabs/engram/engram-analyzer.yaml /engram/analyzer.yaml
+COPY ohanalabs/engram/engram-analyzer.query.yaml /engram/modes/query.yaml
 ENV PATH="$VIRTUAL_ENV/bin:$PATH"
 RUN addgroup --gid 10001 app \
     && adduser --uid 10001 --gid 10001 --disabled-password --gecos "" app
