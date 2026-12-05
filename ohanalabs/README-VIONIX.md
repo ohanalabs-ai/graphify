@@ -71,6 +71,9 @@ therefore carries `/opt/engram/bin/graphify-engram` (static Go, built from `ohan
   tested), `revision` = the fork commit (CI: `GITHUB_SHA` through compose `VCS_REF`; the published tag is
   `vionix-main-<revision[:7]>`), `image` = the repository (or the runner's `ANALYZER_IMAGE`), `analyzer_runtime` = the
   wrapper's Go version + `graphify --version` as it ran. Before 2026-12-04 the version said `local`.
+- **`diagnostics.txt`** (declared in the manifest, owner 2026-12-04): the last 8 KiB of everything written to stderr, the
+  wrapper's lines AND graphify's own output, on every run: the stderr of a sandbox run (collected for exit 0; graphify has
+  no partial result, so a failed extract (exit 2) loses it, like every artifact of an exit-2 run).
 - **What it did:** stderr has `graphify-engram start:` (identity, inputs), `graphify-engram index:` (no_input, files, nodes,
   edges) and `graphify-engram end:` (exit, duration_ms). The Substrate runner keeps only an 8 KiB stderr tail in memory and
   never logs it, so for a sandbox run read the receipt (`t/<tk>/receipts/<executionId>.json`) and the fragment; reproduce

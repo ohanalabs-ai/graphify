@@ -30,6 +30,9 @@ produces:
   - name: query-run
     path: query-run.json
     mediaType: application/json
+  - name: diagnostics   # the wrapper's + graphify's stderr tail (8 KiB); the runner itself never keeps stderr
+    path: diagnostics.txt
+    mediaType: text/plain
 resources: { cpu: 500m, memory: 1Gi }
 timeout: 60s
 egress: []

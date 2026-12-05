@@ -130,3 +130,26 @@ func TestReadEnv(t *testing.T) {
 		t.Errorf("MUST FAIL: no REPO_NODE_ID is fatal, got %v", err)
 	}
 }
+
+func TestDiagKeepsTheTail(t *testing.T) {
+	d := NewDiag()
+	d.Write([]byte(strings.Repeat("a", DiagMax)))
+	d.Write([]byte("graphify: the reason\n"))
+	if b := d.Bytes(); len(b) != DiagMax || !strings.HasSuffix(string(b), "graphify: the reason\n") {
+		t.Errorf("the tail keeps the LAST %d bytes, got %d", DiagMax, len(b))
+	}
+	e := env(t, tree(t))
+	if err := d.WriteFile(e); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(filepath.Join(e.Out, "diagnostics.txt")); !bytes.Equal(got, d.Bytes()) {
+		t.Errorf("diagnostics.txt = the tail")
+	}
+}
+
+func TestManifestDeclaresDiagnostics(t *testing.T) {
+	b, _ := os.ReadFile("../engram-analyzer.yaml")
+	if !bytes.Contains(b, []byte("path: diagnostics.txt")) {
+		t.Errorf("engram-analyzer.yaml must declare diagnostics.txt (the runner collects only declared paths)")
+	}
+}

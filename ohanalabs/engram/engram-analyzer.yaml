@@ -25,6 +25,9 @@ produces:
   - name: code-graph
     path: code-graph.json
     mediaType: application/json
+  - name: diagnostics   # the wrapper's + graphify's output tail (8 KiB); the runner itself never keeps stderr
+    path: diagnostics.txt
+    mediaType: text/plain
 resources: { cpu: "1", memory: 2Gi }
 timeout: 300s
 egress: []

@@ -30,6 +30,7 @@ for n in a b; do
   (cd / && env -i PATH="$PATH" REPO_NODE_ID=devsecops::repo::github.com/smoke/fixture REPO_SHA=0000000000000000000000000000000000000000 \
     REPO_ROOT="$P" ENGRAM_OUT="/workspace/engram-$n" "$WR" index > "/workspace/frag-$n.json") || { echo "FAIL: wrapper exit $?"; exit 1; }
   test -s "/workspace/engram-$n/code-graph.json" || { echo "FAIL: no code-graph.json"; exit 1; }
+  grep -q '^graphify-engram end: mode=index exit=0' "/workspace/engram-$n/diagnostics.txt" || { echo "FAIL: diagnostics.txt lacks the end line"; exit 1; }
 done
 python - /workspace/engram-a/code-graph.json /workspace/engram-b/code-graph.json /workspace/frag-a.json <<'PY'
 import json, sys
