@@ -203,6 +203,9 @@ type queryOutcome struct {
 	Reason      string
 }
 
+// GraphFileName is the name graphify is given the staged code-graph under (it requires a .json suffix).
+const GraphFileName = "code-graph.json"
+
 // RunQuery resolves the symbols, runs `graphify <verb> <args> --graph $CODE_GRAPH` (argv elements, never a shell), and writes
 // $ENGRAM_OUT/query-result (stdout, byte for byte) and query-run.json. A symbol that matches no label or several is a refused
 // run (wrapper exit 1: the artifacts are kept, the reason is in query-run.json), not a failure.
@@ -227,6 +230,17 @@ func RunQuery(ctx context.Context, e Env, t Tool, q Query, v Verb, graphPath str
 	}
 	run := Run{Schema: RunSchema, Row: q.Row, ArgvTokens: q.ArgvTokens, Limit: q.Limit, Depth: q.Depth, Budget: q.Budget,
 		Snapshot: "tree", Revision: e.RepoSHA, ResultFormat: "text"}
+	// graphify refuses a graph file that is not named *.json, and the runner stages the input as .../<producer>/code-graph (no
+	// extension): query a copy named code-graph.json in the scratch dir (live 2026-12-06: exit 2 in 1.4 s, "graph file must be a .json
+	// file"). The name also keeps the result's header the same whatever path the runner staged the input at.
+	graphDir := filepath.Join(e.Scratch(), "graph")
+	if err := os.MkdirAll(graphDir, 0o700); err != nil {
+		return QueryResult{}, fmt.Errorf("scratch: %w", err)
+	}
+	graphPath = filepath.Join(graphDir, GraphFileName)
+	if err := os.WriteFile(graphPath, raw, 0o600); err != nil {
+		return QueryResult{}, fmt.Errorf("scratch: %w", err)
+	}
 	args := append([]string(nil), v.Args...)
 	var refusal string
 	if v.Name != "query" { // the question is free text; a symbol is resolved to its label

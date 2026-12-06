@@ -96,7 +96,7 @@ func stage(t *testing.T, graph string) (Env, string) {
 	root := t.TempDir()
 	e := env(t, root)
 	e.Out = filepath.Join(root, "out")
-	g := filepath.Join(root, "code-graph.json")
+	g := filepath.Join(root, "code-graph") // the runner stages it with no extension (live 2026-12-06)
 	if err := os.WriteFile(g, []byte(graph), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -124,8 +124,8 @@ func TestRunQueryResolvesTheSymbolAndKeepsStdout(t *testing.T) {
 	if got := strings.Join(f.args, "|"); !strings.HasPrefix(got, "graphify|explain|Program.UpdateVote()|--graph|code-graph.json") {
 		t.Errorf("argv %s", got)
 	}
-	if f.dir != filepath.Dir(filepath.Join(e.Out, "..", "code-graph.json")) {
-		t.Errorf("graphify ran in %s, want the graph's directory", f.dir)
+	if f.dir != filepath.Join(e.Scratch(), "graph") {
+		t.Errorf("graphify ran in %s, want the scratch copy named code-graph.json", f.dir)
 	}
 	b, _ := os.ReadFile(filepath.Join(e.Out, "query-result"))
 	sum := sha256.Sum256(b)
