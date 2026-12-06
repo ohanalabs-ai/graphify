@@ -55,6 +55,8 @@ type Result struct {
 	NoInput bool
 	Nodes   int
 	Edges   int
+	// Graph is graphify's graph.json, byte for byte: WriteFragment prints it as the fragment's nodes and edges (design 14.13).
+	Graph []byte
 }
 
 // Extract copies the read-only tree to scratch (without .git and without a committed graphify-out/, which would make
@@ -95,6 +97,7 @@ func Extract(ctx context.Context, e Env, t Tool) (Result, error) {
 		return res, nil
 	}
 	res.Nodes, res.Edges = len(g.Nodes), len(g.Links)
+	res.Graph = b
 	if err := os.MkdirAll(e.Out, 0o755); err != nil {
 		return res, err
 	}
