@@ -1,0 +1,43 @@
+# Engram analyzer manifest (engram-analyzer/v1), MODE `query` of the graphify image (contract §1.2: the same image and wrapper as
+# engram-analyzer.yaml, plus args). One Rekorda code_* G: step as one cold graphify call over the code-graph the index run produced
+# (vionix-engram reib20 design §14.7 G2, §14.8 J5; P7b-4b). OhanaLabs-only file.
+# The request is CODEINTEL_QUERY (api/codeintel/query-request.v1.json): exactly one --gquery|--gexplain|--gaffected|--gpath token. The
+# staged code-graph is named by CODE_GRAPH (the runner sets it from the consumer's `Input.Env`). The wrapper resolves a symbol to its exact
+# graphify label first (`Program.UpdateVote()`, not `UpdateVote`) and refuses, naming the candidates, when there is none or several.
+# In the image at /engram/modes/graphify-query.yaml.
+contract: engram-analyzer/v1
+name: graphify-query
+type: source
+version: v0.1.0
+description: >
+  One Rekorda code_* G: step (query, explain, affected, path) answered by graphify from the staged code-graph: query-result is
+  graphify's stdout byte for byte (text), query-run.json the deterministic run record (row, tokens, resolved labels, exit, effect,
+  refusal reason, result size and sha256). The facade parses, merges and verifies.
+deterministic: true
+phase: source
+sub_phase: code
+check: graphify-query
+mode: query
+args: ["query"]
+entrypoint: ["/opt/engram/bin/graphify-engram"]
+env:
+  required: [REPO_NODE_ID, CODEINTEL_QUERY, CODE_GRAPH]
+  optional: [REPO_SHA, REPO_ROOT, ANALYZER_VERSION, ANALYZER_IMAGE]
+produces:
+  - name: query-result
+    path: query-result
+    mediaType: text/plain
+  - name: query-run
+    path: query-run.json
+    mediaType: application/json
+  - name: diagnostics   # the wrapper's + graphify's stderr tail (8 KiB); the runner itself never keeps stderr
+    path: diagnostics.txt
+    mediaType: text/plain
+resources: { cpu: 500m, memory: 1Gi }
+timeout: 60s
+egress: []
+executes_build: false
+build:
+  dockerfile: ohanalabs/docker/graphify.Dockerfile
+  context: .
+  platforms: [linux/amd64]
