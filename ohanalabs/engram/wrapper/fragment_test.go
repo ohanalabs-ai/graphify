@@ -137,3 +137,24 @@ func TestFragmentUnreadableGraph(t *testing.T) {
 		t.Errorf("%v %v", m["nodes"], w)
 	}
 }
+
+// The fragment of two runs of the same tree is byte-identical although the wall clock differs (engram-fragments compares
+// the sha256 of a rerun of the same execution; a stamped analyzed_at / duration_ms made it 409).
+func TestFragmentIgnoresWallClock(t *testing.T) {
+	run := func(started, now time.Time) []byte {
+		e := Env{RepoNodeID: "repo-1", RepoSHA: "6ffb0a55c89c509b6abd7eb0372eec0ad6a7aa0f"}
+		var buf bytes.Buffer
+		if err := WriteFragment(&buf, e, "graphify-index", "graphify-code-graph", Result{Graph: []byte(fragGraph), Files: []string{"a.py"}}, started, now); err != nil {
+			t.Fatal(err)
+		}
+		return buf.Bytes()
+	}
+	a := run(time.Unix(0, 0), time.Unix(1, 0))
+	b := run(time.Unix(1700000000, 0), time.Unix(1700000977, 5e8))
+	if !bytes.Equal(a, b) {
+		t.Fatalf("the wall clock reached the fragment:\n%s\n%s", a, b)
+	}
+	if !strings.Contains(string(a), `"analyzed_at":"`+FixedAnalyzedAt+`"`) || !strings.Contains(string(a), `"duration_ms":0`) {
+		t.Errorf("fixed stamp missing: %s", a)
+	}
+}
