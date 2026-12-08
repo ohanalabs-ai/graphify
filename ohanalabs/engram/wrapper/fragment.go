@@ -61,7 +61,18 @@ var (
 	Runtime = ""
 )
 
-// WriteFragment prints the fragment of an extract run.
+// Fixed stamp of the index fragment. engram-fragments keeps create-only receipts keyed by the content-addressed execution
+// id and compares the fragment's sha256, so a rerun of the same execution (the index retry, J3, attempt + 1, reuses the id)
+// must print the same bytes; a wall-clock analyzed_at / duration_ms made every rerun answer 409 "completed differently"
+// (found 2026-12-07). The schema requires both keys, so they stay, with a constant (the epoch, 0 ms); the real values go to
+// diagnostics.txt. Nothing reads them from the graph (the ingest ignores analyzed_at).
+const (
+	FixedAnalyzedAt = "1970-01-01T00:00:00Z"
+	FixedDurationMS = int64(0)
+)
+
+// WriteFragment prints the fragment of an extract run. The run's real start and end are logged to Stderr (so they reach
+// diagnostics.txt), never written into the fragment: see FixedAnalyzedAt.
 func WriteFragment(w io.Writer, e Env, analyzer, check string, r Result, started, now time.Time) error {
 	v := e.Version
 	if v == "" {
@@ -75,9 +86,11 @@ func WriteFragment(w io.Writer, e Env, analyzer, check string, r Result, started
 	if img == "" {
 		img = ImageRepo
 	}
+	fmt.Fprintf(Stderr, "graphify-engram fragment: analyzed_at=%s duration_ms=%d (not in the fragment: it carries %s and %d so a rerun is byte-identical)\n",
+		now.UTC().Format(time.RFC3339), now.Sub(started).Milliseconds(), FixedAnalyzedAt, FixedDurationMS)
 	md := Metadata{Analyzer: analyzer, Version: v, Image: img, Revision: Revision, AnalyzerRuntime: Runtime,
 		Phase: "source", SubPhase: "code", Check: check,
-		AnalyzedAt: now.UTC().Format(time.RFC3339), DurationMS: now.Sub(started).Milliseconds(), FilesScanned: len(files),
+		AnalyzedAt: FixedAnalyzedAt, DurationMS: FixedDurationMS, FilesScanned: len(files),
 		Partial: r.Outcome.WrapperExit == 1, NoInput: r.NoInput}
 	if r.Outcome.Warning != "" {
 		md.Warnings = []string{r.Outcome.Warning}
